@@ -251,7 +251,7 @@ $$('#nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.v==='lobby')return show('lobby');
   const t=b.dataset.t,p=$('#otherP');$('#otherT').textContent=t;
   if(t==='Account'){p.textContent='Signed in as '+user+'. Coins: '+bal.toLocaleString('en-IN')+'.';const o=document.createElement('button');o.className='btn alt';o.type='button';o.textContent='Log out';o.onclick=logout;p.append(document.createElement('br'),document.createElement('br'),o)}
-  else p.textContent=t==='Rewards'?'Daily free-coin rewards are coming soon.':'Your bets are listed on the Wingo screen under My bets.';
+  else if(t==='Rewards')rewardsView();else p.textContent='Your bets are listed on the Wingo screen under My bets.';
   show('other')});
 
 /* lobby */
@@ -294,8 +294,8 @@ async function onState(){
     const won=mine.filter(b=>b.r===rr&&b.done).reduce((t,b)=>t+(b.win||0),0);popup(won>0,won,res.n,rr)}}
   tickUI()}
 function tickUI(){if(!st)return;const left=Math.ceil((st.endsAt-(Date.now()+off))/1000);tL=Math.max(0,Math.min(WN,left));serial=st.round;drawing=left<=0;paintW();if(drawing&&Date.now()+off>st.endsAt+8000)$('#phase').textContent='Waiting for the next round…'}
-async function startSync(){if(sync)return;sync=-1;await loadMine();const p=mine.find(b=>!b.done);if(p)betRound=p.r;await poll();sync=setInterval(()=>{tickUI();if(drawing||++pc%2===0)poll()},1000)}
-function stopSync(){clearInterval(sync);sync=null;st=null;mine=[];betRound=0}
+async function startSync(){if(sync)return;sync=-1;await loadMine();const p=mine.find(b=>!b.done);if(p)betRound=p.r;await poll();sync=setInterval(()=>{tickUI();if(drawing||++pc%2===0)poll();if(++qc%5===0)pollReq()},1000)}
+function stopSync(){clearInterval(sync);sync=null;st=null;mine=[];betRound=0;reqPrev={}}
 $('#place').onclick=async()=>{
   if(wpick===null&&!wbs)return toast('Pick a number, Big or Small first 🙂');
   if(drawing||tL<=LOCK)return toast('Betting’s closed. Jump in on the next round!');
@@ -317,6 +317,25 @@ function confetti(){
   const P=[...Array(140)].map(()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.6,v:2+Math.random()*4,s:4+Math.random()*6,c:cols[Math.random()*5|0],r:Math.random()*6,w:Math.random()*.2-.1}));
   const t0=performance.now();
   (function f(t){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.y/30)*1.5;p.r+=p.w;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*1.6);x.restore()});if(t-t0<3000)requestAnimationFrame(f);else c.remove()})(t0)}
+/* reward codes */
+let reqPrev={},qc=0;const seen=new Set(store.get('lw_seen')||[]);
+function coinPop(c){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class='pop win' style='max-width:280px' role='dialog' aria-live='polite'><h2>Yay! 🎉</h2><div class='wt'>You got +${+c} coins</div><button type='button'>Awesome</button></div>`;document.body.append(m);const close=()=>m.remove();m.querySelector('button').onclick=close;m.onclick=e=>{if(e.target===m)close()};setTimeout(close,6000);beep(true);confetti()}
+function rewardsView(){const p=$('#otherP');p.textContent='Got a reward code? Enter it below. Your request goes to the host for approval, then the coins arrive.';
+  const i=document.createElement('input');i.type='text';i.id='rc';i.placeholder='Enter code';i.maxLength=16;i.autocomplete='off';i.style.margin='14px 0 8px';
+  const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Submit';
+  const l=document.createElement('div');l.id='rl';l.style.marginTop='16px';
+  const n=document.createElement('p');n.className='note';n.textContent='Reward codes are free virtual coins. They have no cash value and can’t be bought, sold or withdrawn.';
+  p.append(i,b,l,n);
+  b.onclick=async()=>{b.disabled=true;try{const r=await api('/api/redeem',{code:i.value});toast('Sent! Waiting for approval ('+r.coins+' coins) ⏳');i.value=''}catch(e){toast(e.message)}b.disabled=false;pollReq()};
+  pollReq()}
+async function pollReq(){try{const r=await api('/api/my-requests');
+  for(const x of r){
+    if(x.status==='approved'&&!seen.has(x.id)){seen.add(x.id);store.set('lw_seen',[...seen].slice(-50));coinPop(x.coins);try{const m=await api('/api/me');bal=m.coins;paint()}catch(e){}}
+    if(reqPrev[x.id]==='pending'&&x.status==='declined')toast('Your code request was declined.')}
+  reqPrev={};r.forEach(x=>{reqPrev[x.id]=x.status});
+  const l=$('#rl');if(l){l.replaceChildren();r.forEach(x=>{const d=document.createElement('div');d.className='tr';d.style.setProperty('--c','3');[x.code,'+'+x.coins,x.status==='pending'?'Pending…':x.status==='approved'?'Approved':'Declined'].forEach(v=>{const sp=document.createElement('span');sp.textContent=v;d.append(sp)});l.append(d)})}
+}catch(e){}}
+
 /* boot */
 setMode('login');
 (async()=>{if(token){try{const m=await api('/api/me');user=m.id;bal=m.coins;enter()}catch(e){}}})();

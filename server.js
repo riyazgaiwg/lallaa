@@ -12,10 +12,32 @@ const ORIGIN = process.env.ALLOWED_ORIGIN || '*';    // set to your site URL in 
 const FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const START_COINS = 1000, STAKES = [10, 50, 100, 500];
 
-let db = { users: {}, bets: [], results: [], round: null, announcement: '', seq: 0 };
-try { db = { ...db, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) }; } catch (e) {}
-let dirty = false; const save = () => { dirty = true; };
-setInterval(() => { if (!dirty) return; dirty = false; const t = FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(db)); fs.renameSync(t, FILE); }, 2000);
+let db = { users: {}, bets: [], results: [], round: null, announcement: '', seq: 0, codes: {}, requests: [] };
+// Storage: if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are set, everything is saved permanently in Upstash (free tier).
+// Otherwise it falls back to a local file, which on Render's free plan is wiped on restart.
+const UP_URL = process.env.UPSTASH_REDIS_REST_URL, UP_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN, KEY = 'luxur:db';
+const USE_UP = !!(UP_URL && UP_TOKEN);
+const SAVE_MS = +process.env.SAVE_MS || (USE_UP ? 15000 : 2000); // 15 s keeps us far below Upstash's free 500K commands/month
+const upstash = async cmd => {
+  const r = await fetch(UP_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + UP_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
+  const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || 'Upstash HTTP ' + r.status); return j.result;
+};
+async function loadDb() {
+  if (USE_UP) { const raw = await upstash(['GET', KEY]); if (raw) db = { ...db, ...JSON.parse(raw) }; }
+  else { try { db = { ...db, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) }; } catch (e) {} }
+}
+let dirty = false, saving = false, ready = false; const save = () => { dirty = true; };
+async function flush() {
+  if (!dirty || saving) return; dirty = false; saving = true;
+  try {
+    const data = JSON.stringify(db);
+    if (USE_UP) await upstash(['SET', KEY, data]); else { const t = FILE + '.tmp'; fs.writeFileSync(t, data); fs.renameSync(t, FILE); }
+  } catch (e) { dirty = true; console.error('Save failed:', e.message); }
+  saving = false;
+}
+setInterval(() => { if (ready) flush(); }, SAVE_MS);
+async function shutdown() { for (let i = 0; i < 50 && saving; i++) await new Promise(r => setTimeout(r, 100)); if (ready) await flush(); process.exit(0); }
+process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
 
 /* ---------- rounds ---------- */
 const now = () => Date.now();
@@ -30,10 +52,11 @@ function draw() {
     b.win = hit ? Math.floor(b.stake * (b.kind === 'num' ? 8.5 : 2)) : 0;
     if (b.win && db.users[b.uid]) db.users[b.uid].coins += b.win;
   }
-  db.bets = db.bets.slice(-5000);
+  db.bets = db.bets.slice(-2000);
   startRound(r + 1);
 }
 setInterval(() => {
+  if (!ready) return;
   if (!db.round) startRound((db.results[0] ? db.results[0].r : 0) + 1);
   else if (now() >= db.round.endsAt) draw();
 }, 500);
@@ -68,7 +91,7 @@ function findStatic(p) { // looks in public/, and falls back to ONLY index.html 
   if (ROOT_OK.includes(name)) { const b = path.join(__dirname, name); if (fs.existsSync(b)) return b; }
   return null;
 }
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), route = req.method + ' ' + url.pathname, ip = req.socket.remoteAddress;
   if (req.method === 'OPTIONS') return send(res, 204, {});
   if (!url.pathname.startsWith('/api/')) { // static files: your website (index.html) and admin.html
@@ -97,12 +120,28 @@ http.createServer(async (req, res) => {
 
   if (route.startsWith('GET /api/admin/') || route.startsWith('POST /api/admin/')) {
     if (!isAdmin(req)) return send(res, 403, { error: 'Admin key required.' });
-    if (route === 'GET /api/admin/stats') return send(res, 200, { users: Object.keys(db.users).length, coinsInPlay: Object.values(db.users).reduce((a, u) => a + u.coins, 0), roundsDrawn: db.results.length, round: db.round, betsStored: db.bets.length, announcement: db.announcement });
+    if (route === 'GET /api/admin/stats') return send(res, 200, { users: Object.keys(db.users).length, coinsInPlay: Object.values(db.users).reduce((a, u) => a + u.coins, 0), roundsDrawn: db.results.length, round: db.round, betsStored: db.bets.length, storage: USE_UP ? 'permanent (Upstash)' : 'temporary (local file)', pendingRequests: db.requests.filter(x => x.status === 'pending').length, announcement: db.announcement });
     if (route === 'GET /api/admin/users') return send(res, 200, Object.entries(db.users).map(([id, u]) => ({ id, coins: u.coins, created: u.created })).sort((a, z) => z.coins - a.coins));
     if (route === 'GET /api/admin/live') { // aggregate bets for the open round. The result is NOT known until the draw.
       const r = db.round.n, cur = db.bets.filter(x => x.r === r && !x.done), by = {}; let total = 0;
       cur.forEach(x => { const k = x.kind === 'num' ? 'No. ' + x.pick : x.kind === 'S' ? 'Small' : 'Big'; by[k] = by[k] || { bets: 0, coins: 0 }; by[k].bets++; by[k].coins += x.stake; total += x.stake; });
       return send(res, 200, { round: r, endsAt: db.round.endsAt, serverTime: now(), bets: cur.length, players: new Set(cur.map(x => x.uid)).size, coinsStaked: total, byPick: by });
+    }
+    if (route === 'POST /api/admin/codes') { // create reward codes (free virtual coins)
+      const coins = Math.trunc(+b.coins), n = Math.min(50, Math.max(1, Math.trunc(+b.count) || 1)), A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = [];
+      if (!(coins >= 1 && coins <= 100000)) return send(res, 400, { error: 'Coins must be between 1 and 100000.' });
+      for (let i = 0; i < n; i++) { let c; do { c = Array.from(crypto.randomBytes(8), x => A[x % A.length]).join(''); } while (db.codes[c]); db.codes[c] = { coins, status: 'free', created: now(), note: String(b.note || '').slice(0, 40) }; out.push(c); }
+      save(); return send(res, 200, { codes: out, coins });
+    }
+    if (route === 'GET /api/admin/codes') return send(res, 200, Object.entries(db.codes).map(([code, c]) => ({ code, ...c })).sort((a, z) => z.created - a.created).slice(0, 200));
+    if (route === 'GET /api/admin/requests') return send(res, 200, db.requests.slice(-100).reverse());
+    if (route === 'POST /api/admin/request') { // approve or decline a player's code request
+      const r = db.requests.find(x => x.id === Math.trunc(+b.id)), c = r && db.codes[r.code];
+      if (!r || r.status !== 'pending') return send(res, 400, { error: 'Request not found or already handled.' });
+      if (b.action === 'approve') { r.status = 'approved'; if (c) c.status = 'used'; if (db.users[r.uid]) db.users[r.uid].coins += r.coins; }
+      else if (b.action === 'decline') { r.status = 'declined'; if (c) c.status = 'free'; }
+      else return send(res, 400, { error: 'Action must be approve or decline.' });
+      r.handled = now(); save(); return send(res, 200, { ok: true });
     }
     if (route === 'GET /api/admin/rounds') return send(res, 200, db.results.slice(0, 50));
     if (route === 'POST /api/admin/announce') { db.announcement = String(b.text || '').slice(0, 200); save(); return send(res, 200, { ok: true }); }
@@ -128,5 +167,19 @@ http.createServer(async (req, res) => {
     u.coins -= stake; db.bets.push({ id: ++db.seq, uid, r: db.round.n, kind, pick, stake, t: now(), done: false }); save();
     return send(res, 200, { coins: u.coins, round: db.round.n });
   }
+  if (route === 'POST /api/redeem') { // player submits a reward code; the admin approves or declines
+    if (limited(ip)) return send(res, 429, { error: 'Too many tries. Wait a minute.' });
+    const code = String(b.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), c = db.codes[code];
+    if (db.requests.filter(x => x.uid === uid && x.status === 'pending').length >= 3) return send(res, 429, { error: 'You already have codes waiting for approval.' });
+    if (!c || c.status !== 'free') return send(res, 400, { error: 'That code isn\u2019t valid or was already used.' });
+    c.status = 'pending'; db.requests.push({ id: ++db.seq, uid, code, coins: c.coins, status: 'pending', t: now() }); save();
+    return send(res, 200, { ok: true, coins: c.coins });
+  }
+  if (route === 'GET /api/my-requests') return send(res, 200, db.requests.filter(x => x.uid === uid).slice(-10).reverse().map(({ id, code, coins, status }) => ({ id, code, coins, status })));
   send(res, 404, { error: 'Not found.' });
-}).listen(PORT, () => console.log('Luxur backend on :' + PORT + (ADMIN_KEY ? '' : '  (ADMIN_KEY not set: admin disabled)')));
+});
+(async () => {
+  try { await loadDb(); } catch (e) { console.error('Could not load saved data, refusing to start so nothing gets overwritten:', e.message); process.exit(1); }
+  ready = true;
+  server.listen(PORT, () => console.log('Luxur backend on :' + PORT + ' | storage: ' + (USE_UP ? 'Upstash (permanent)' : 'local file (temporary on free hosting)') + (ADMIN_KEY ? '' : ' | ADMIN_KEY not set: admin disabled')));
+})();
