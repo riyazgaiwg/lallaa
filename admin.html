@@ -16,6 +16,11 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px so
 <div class="card row"><input id="key" type="password" placeholder="Admin key"><button id="load">Load</button></div>
 <div id="out" class="mute"></div>
 <div class="card"><b>Stats</b><pre id="stats">–</pre></div>
+<div class="card"><b>Live round</b> <span class="mute">(bets so far. The result stays unknown until the draw.)</span><pre id="live">–</pre></div>
+<div class="card"><b>Code requests</b> <span id="pend" class="mute"></span><table id="reqs"></table></div>
+<div class="card"><b>Reward codes</b> <span class="mute">(free virtual coins. They have no cash value.)</span>
+<div class="row"><input id="cc" type="number" placeholder="Coins per code"><input id="cn" type="number" placeholder="How many" value="1"><input id="cnote" placeholder="Note (optional)"><button id="cb">Create</button></div>
+<pre id="newcodes"></pre><table id="codes"></table></div>
 <div class="card"><b>Announcement (shown to players)</b><div class="row"><input id="ann" size="40" maxlength="200"><button id="annb">Publish</button></div></div>
 <div class="card"><b>Give or remove virtual coins</b><div class="row"><input id="gid" placeholder="Phone or email"><input id="gamt" type="number" placeholder="Amount (e.g. 500)"><button id="gb">Apply</button></div></div>
 <div class="card"><b>Players</b><table id="users"></table></div>
@@ -27,7 +32,15 @@ function fill(tb,head,rows){tb.replaceChildren();const h=document.createElement(
 async function load(){try{$('#out').textContent='';const s=await api('/api/admin/stats');$('#stats').textContent=JSON.stringify(s,null,2);$('#ann').value=s.announcement||'';
 const u=await api('/api/admin/users');fill($('#users'),['Player','Coins','Joined'],u.map(x=>[x.id,x.coins,new Date(x.created).toLocaleDateString()]));
 const r=await api('/api/admin/rounds');fill($('#rounds'),['Round','Number','Size'],r.map(x=>[x.r,x.n,x.n>=5?'Big':'Small']))}catch(e){$('#out').textContent=e.message}}
-$('#load').onclick=load;
+async function live(){try{const l=await api('/api/admin/live');const left=Math.max(0,Math.ceil((l.endsAt-l.serverTime)/1000));$('#live').textContent='Round '+l.round+' · about '+left+'s left\nPlayers betting: '+l.players+' · bets: '+l.bets+' · coins staked: '+l.coinsStaked+'\n'+Object.entries(l.byPick).map(([k,v])=>k+': '+v.bets+' bets, '+v.coins+' coins').join('\n')}catch(e){}}
+setInterval(()=>{if($('#key').value){live();loadReqs()}},2000);
+async function loadCodes(){try{const c=await api('/api/admin/codes');fill($('#codes'),['Code','Coins','Status','Note'],c.map(x=>[x.code,x.coins,x.status,x.note||'']))}catch(e){}}
+async function loadReqs(){try{const r=await api('/api/admin/requests'),tb=$('#reqs');tb.replaceChildren();const h=document.createElement('tr');['Time','Player','Code','Coins','Status',''].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});tb.append(h);
+r.forEach(x=>{const tr=document.createElement('tr');[new Date(x.t).toLocaleTimeString(),x.uid,x.code,x.coins,x.status].forEach(v=>tr.append(cell(v)));const td=document.createElement('td');
+if(x.status==='pending')['approve','decline'].forEach(act=>{const b=document.createElement('button');b.textContent=act==='approve'?'Approve':'Decline';b.style.marginRight='6px';if(act==='decline')b.style.background='#888';b.onclick=async()=>{try{await api('/api/admin/request',{method:'POST',body:JSON.stringify({id:x.id,action:act})});loadReqs();loadCodes()}catch(e){$('#out').textContent=e.message}};td.append(b)});
+tr.append(td);tb.append(tr)});$('#pend').textContent='('+r.filter(x=>x.status==='pending').length+' pending)'}catch(e){}}
+$('#cb').onclick=async()=>{try{const r=await api('/api/admin/codes',{method:'POST',body:JSON.stringify({coins:+$('#cc').value,count:+$('#cn').value,note:$('#cnote').value})});$('#newcodes').textContent=r.codes.join('\n');loadCodes()}catch(e){$('#out').textContent=e.message}};
+$('#load').onclick=()=>{load();loadCodes();loadReqs()};
 $('#annb').onclick=async()=>{try{await api('/api/admin/announce',{method:'POST',body:JSON.stringify({text:$('#ann').value})});$('#out').textContent='Announcement saved.'}catch(e){$('#out').textContent=e.message}};
 $('#gb').onclick=async()=>{try{const r=await api('/api/admin/grant',{method:'POST',body:JSON.stringify({id:$('#gid').value,amount:+$('#gamt').value})});$('#out').textContent='Done. New balance: '+r.coins;load()}catch(e){$('#out').textContent=e.message}};
 </script></body></html>
