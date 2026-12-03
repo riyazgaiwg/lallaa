@@ -60,12 +60,20 @@ const readBody = req => new Promise(r => { let s = ''; req.on('data', c => { s +
 const isAdmin = req => { const k = String(req.headers['x-admin-key'] || ''); return !!ADMIN_KEY && k.length === ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN_KEY)); };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
+const PUB = path.join(__dirname, 'public'), ROOT_OK = ['index.html', 'admin.html'];
+function findStatic(p) { // looks in public/, and falls back to ONLY index.html / admin.html next to server.js
+  let name; try { name = p === '/' ? 'index.html' : decodeURIComponent(p).replace(/^\/+/, ''); } catch (e) { return null; }
+  const a = path.normalize(path.join(PUB, name));
+  if (a.startsWith(PUB + path.sep) && fs.existsSync(a) && fs.statSync(a).isFile()) return a;
+  if (ROOT_OK.includes(name)) { const b = path.join(__dirname, name); if (fs.existsSync(b)) return b; }
+  return null;
+}
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), route = req.method + ' ' + url.pathname, ip = req.socket.remoteAddress;
   if (req.method === 'OPTIONS') return send(res, 204, {});
-  if (!url.pathname.startsWith('/api/')) { // static files (your website + admin.html)
-    let f = path.normalize(path.join(__dirname, 'public', url.pathname === '/' ? 'index.html' : url.pathname));
-    if (!f.startsWith(path.join(__dirname, 'public')) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+  if (!url.pathname.startsWith('/api/')) { // static files: your website (index.html) and admin.html
+    const f = findStatic(url.pathname);
+    if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found. index.html and admin.html must be inside the "public" folder (or next to server.js) in your GitHub repository.'); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); return fs.createReadStream(f).pipe(res);
   }
   const b = req.method === 'POST' ? await readBody(req) : {};
@@ -91,6 +99,11 @@ http.createServer(async (req, res) => {
     if (!isAdmin(req)) return send(res, 403, { error: 'Admin key required.' });
     if (route === 'GET /api/admin/stats') return send(res, 200, { users: Object.keys(db.users).length, coinsInPlay: Object.values(db.users).reduce((a, u) => a + u.coins, 0), roundsDrawn: db.results.length, round: db.round, betsStored: db.bets.length, announcement: db.announcement });
     if (route === 'GET /api/admin/users') return send(res, 200, Object.entries(db.users).map(([id, u]) => ({ id, coins: u.coins, created: u.created })).sort((a, z) => z.coins - a.coins));
+    if (route === 'GET /api/admin/live') { // aggregate bets for the open round. The result is NOT known until the draw.
+      const r = db.round.n, cur = db.bets.filter(x => x.r === r && !x.done), by = {}; let total = 0;
+      cur.forEach(x => { const k = x.kind === 'num' ? 'No. ' + x.pick : x.kind === 'S' ? 'Small' : 'Big'; by[k] = by[k] || { bets: 0, coins: 0 }; by[k].bets++; by[k].coins += x.stake; total += x.stake; });
+      return send(res, 200, { round: r, endsAt: db.round.endsAt, serverTime: now(), bets: cur.length, players: new Set(cur.map(x => x.uid)).size, coinsStaked: total, byPick: by });
+    }
     if (route === 'GET /api/admin/rounds') return send(res, 200, db.results.slice(0, 50));
     if (route === 'POST /api/admin/announce') { db.announcement = String(b.text || '').slice(0, 200); save(); return send(res, 200, { ok: true }); }
     if (route === 'POST /api/admin/grant') { // virtual coins only
