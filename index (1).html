@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Luxur.win – free play games</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff4ec;--surface:#fff;--ink:#3a1c0b;--mute:#8a6650;--brand:#ff6a1a;--brand2:#ffa23a;--pop:#ffd23f;--green:#16b364;--red:#ef4565;--violet:#9b5cf6;--line:#f3dccb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f130c;--surface:#2c1b10;--ink:#fff3ea;--mute:#d1ab92;--line:#4a2f1d}}
+:root[data-theme="dark"]{--bg:#1f130c;--surface:#2c1b10;--ink:#fff3ea;--mute:#d1ab92;--line:#4a2f1d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 'DM Sans',system-ui,sans-serif;display:flex;justify-content:center}
+h1,h2,h3,.brand{font-family:'Bricolage Grotesque','DM Sans',sans-serif;margin:0}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+#app{width:100%;max-width:430px;min-height:100vh;background:var(--bg);position:relative;padding-bottom:84px}
+.hide{display:none!important}
+.brand{font-weight:800;font-size:24px;letter-spacing:-.5px}.brand i{color:var(--pop);font-style:normal}
+/* auth */
+.hero{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;padding:34px 24px 54px;border-radius:0 0 36px 36px}
+.hero h1{font-size:34px;line-height:1.05;margin-top:26px}.hero p{margin:8px 0 0;opacity:.85}
+.card{background:var(--surface);margin:-30px 18px 0;border-radius:24px;padding:20px;box-shadow:0 10px 30px rgba(180,70,0,.18)}
+.tabs{display:flex;border-bottom:2px solid var(--line);margin-bottom:16px}
+.tabs button{flex:1;background:none;padding:10px;color:var(--mute);font-weight:700;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:var(--brand);border-color:var(--brand)}
+label{display:block;font-weight:700;margin:12px 0 6px}
+.field{display:flex;gap:8px}
+input[type=text],input[type=tel],input[type=email],input[type=password],input[type=number]{width:100%;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.field .cc{width:78px;flex:none;text-align:center}.field #phone{flex:1;min-width:0;width:auto}
+.btn{width:100%;padding:15px;border-radius:99px;font-weight:700;font-size:16px;margin-top:14px;background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff}
+.btn:disabled{background:var(--line);color:var(--mute);cursor:not-allowed}
+.btn.alt{background:none;border:2px solid var(--brand);color:var(--brand)}
+.err{color:var(--red);font-weight:700;min-height:20px;margin:10px 0 0;font-size:14px}
+.note{color:var(--mute);font-size:13px;text-align:center;margin:16px 18px}
+/* verify */
+.verify{margin-top:16px;padding:12px;border-radius:16px;background:var(--bg);border:2px dashed var(--line)}
+.verify b{display:block;margin-bottom:8px}
+.track{position:relative;height:44px;border-radius:99px;background:var(--line);overflow:hidden}
+.mark{position:absolute;top:4px;bottom:4px;width:36px;border-radius:99px;border:2px dashed var(--brand);background:rgba(255,106,26,.15)}
+.track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab}
+.knob{position:absolute;top:4px;left:4px;width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;pointer-events:none;font-weight:800}
+.verify.ok .track{background:rgba(22,179,100,.25)}.verify.ok .knob{background:var(--green)}
+/* lobby */
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px 18px}
+.chip{background:var(--surface);border-radius:99px;padding:8px 14px;font-weight:700;border:2px solid var(--line)}
+.chip em{font-style:normal;color:var(--brand)}
+.banner{margin:0 18px;border-radius:24px;padding:22px;color:#fff;background:linear-gradient(120deg,#c2410c,var(--brand) 55%,var(--brand2));position:relative;overflow:hidden}
+.banner h2{font-size:28px;line-height:1.05;max-width:70%}.banner p{margin:8px 0 0;max-width:70%;opacity:.9;font-size:14px}
+.banner .coin{position:absolute;right:-18px;top:50%;translate:0 -50%;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,var(--pop) 55%,#e29a00);display:grid;place-items:center;font:800 54px 'Bricolage Grotesque';color:#8a5a00}
+.sec{padding:20px 18px 0}.sec h3{font-size:19px;margin-bottom:12px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cat{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:12px 4px;text-align:center;font-size:12.5px;font-weight:700;position:relative}
+.cat span{display:block;font-size:26px;margin-bottom:4px}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.g{border-radius:18px;overflow:hidden;background:var(--surface);border:2px solid var(--line);text-align:center;padding:0;position:relative}
+.g .art{height:104px;display:grid;place-items:center;font:800 20px 'Bricolage Grotesque';color:#fff}
+.g .nm{padding:8px 4px;font-weight:700;font-size:13px}
+.g.soon .art{filter:grayscale(.85) brightness(.8)}
+.tag{position:absolute;top:8px;left:8px;background:var(--pop);color:#4d3300;font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px}
+.g.live{border-color:var(--brand)}.g.live .tag{background:var(--green);color:#fff}
+.nav{position:fixed;bottom:0;width:100%;max-width:430px;background:var(--surface);border-top:2px solid var(--line);display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px))}
+.nav button{flex:1;background:none;color:var(--mute);font-size:12px;font-weight:700;padding:4px}
+.nav button span{display:block;font-size:22px}.nav button.on{color:var(--brand)}
+/* wingo */
+.wbar{display:flex;align-items:center;gap:10px;padding:16px 18px}
+.back{background:var(--surface);width:40px;height:40px;border-radius:50%;border:2px solid var(--line);font-size:18px}
+.stage{margin:0 18px;border-radius:24px;background:linear-gradient(160deg,#7a2a05,#e8590c);color:#fff;padding:20px;text-align:center}
+.ball{width:96px;height:96px;border-radius:50%;margin:10px auto;display:grid;place-items:center;font:800 48px 'Bricolage Grotesque';background:#ffffff22;border:4px solid #ffffff55;transition:.3s}
+.ball.spin{animation:sp .15s linear infinite}@keyframes sp{50%{transform:scale(.92) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.ball.spin{animation:none}}
+.res{min-height:24px;font-weight:700}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pk{padding:14px 0;border-radius:16px;color:#fff;font-weight:800;border:3px solid transparent}
+.pk small{display:block;font-weight:500;opacity:.85}
+.pk.sel{border-color:var(--ink);box-shadow:0 0 0 3px var(--pop)}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.nums button{aspect-ratio:1;border-radius:50%;font-weight:800;color:#fff;border:3px solid transparent}
+.nums button.sel{border-color:var(--ink);box-shadow:0 0 0 3px var(--pop)}
+.c-green{background:var(--green)}.c-red{background:var(--red)}.c-violet{background:var(--violet)}.c-mix-r{background:linear-gradient(135deg,var(--violet) 50%,var(--red) 50%)}.c-mix-g{background:linear-gradient(135deg,var(--violet) 50%,var(--green) 50%)}
+.stakes{display:flex;gap:8px;margin-top:6px}.stakes button{flex:1;padding:10px 0;border-radius:12px;background:var(--surface);border:2px solid var(--line);font-weight:700}.stakes button.sel{border-color:var(--brand);color:var(--brand)}
+.hist{display:flex;gap:6px;flex-wrap:wrap}.hist b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px}
+.toast{position:fixed;left:50%;bottom:100px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;z-index:9}
+.nb{aspect-ratio:1;border-radius:50%;background:#fff;color:#000;border:3px solid var(--brand);font:800 20px 'Bricolage Grotesque',sans-serif;padding:0;display:grid;place-items:center;transition:transform .15s}
+.nb.sel{box-shadow:0 0 0 3px var(--pop),0 0 0 6px var(--brand);transform:scale(1.06)}
+.nums2{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:4px}
+.nb.big{width:92px;height:92px;aspect-ratio:auto;font-size:46px;border-width:4px;margin:0 auto}
+.nb.mini{width:30px;height:30px;aspect-ratio:auto;font-size:14px;border-width:2px}
+.nb.spin{animation:sp .15s linear infinite}
+@media (prefers-reduced-motion:reduce){.nb.spin{animation:none}}
+.srow{display:flex;justify-content:space-between;font-weight:700}
+.tm{font:800 56px 'Bricolage Grotesque',sans-serif;margin:6px 0}
+.tbar{height:8px;border-radius:99px;background:#ffffff33;overflow:hidden}
+.tbar i{display:block;height:100%;background:#fff;transition:width 1s linear}
+.lb{margin-top:16px}.lb div:last-child{margin-top:8px;font-weight:700}
+.tr{display:grid;grid-template-columns:repeat(var(--c,3),1fr);justify-items:center;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(20,10,0,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.pop{width:100%;max-width:340px;border-radius:32px;padding:26px 20px;text-align:center;color:#fff}
+.pop.win{background:linear-gradient(160deg,#ff9a2e,#ff5a00)}
+.pop.lose{background:linear-gradient(160deg,#4a8bff,#2347d6)}
+.pop .dn{width:84px;height:84px;margin:12px auto;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font:800 44px 'Bricolage Grotesque',sans-serif;border:4px solid #ffffff88}
+.pop{animation:pin .4s cubic-bezier(.2,1.5,.4,1)}@keyframes pin{from{transform:scale(.3) translateY(40px);opacity:0}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+.pop.win{box-shadow:0 0 0 6px #ffd23f88,0 20px 60px rgba(255,90,0,.6)}
+.pop h2{font-size:30px}.pop .wt{font:800 26px 'Bricolage Grotesque',sans-serif;margin:6px 0 16px}
+.pop button{background:#fff;color:#1d1740;border-radius:99px;padding:12px 28px;font-weight:700}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:30}
+.rcw{width:100%;max-width:330px;position:relative;padding-top:66px;animation:pin .45s cubic-bezier(.2,1.5,.4,1);--ac:#ff6a1a}
+.rcw.lose{--ac:#2f6bff}
+.emb{position:absolute;top:0;left:50%;translate:-50% 0;width:200px;z-index:2;animation:bob 2.2s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.emb,.rcw{animation:none}}
+.rc{border-radius:30px;padding:60px 20px 16px;text-align:center;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 4px #ffffff44}
+.rcw.win .rc{background:linear-gradient(170deg,#ffa23a,#ff5a00 70%,#e04500)}
+.rcw.lose .rc{background:linear-gradient(170deg,#5b9bff,#2347d6 70%,#1a35a8)}
+.rib{margin:-6px -34px 14px;padding:11px 12px;background:linear-gradient(#fff,#ffe9d6);color:var(--ac);font:800 24px 'Bricolage Grotesque',sans-serif;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
+.chs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.chip2{background:#00000030;border:2px solid #ffffff66;border-radius:10px;padding:5px 12px;font-weight:700;font-size:14px}
+.tk2{background:#fff;color:#2a1405;border-radius:18px;padding:14px;border:3px dashed #ffffffaa;box-shadow:inset 0 0 0 3px #fff}
+.tk2 .tl{font-weight:700;color:#8a6650;font-size:14px}.tk2 .ta{font:800 36px 'Bricolage Grotesque',sans-serif;color:var(--ac)}
+.cl{margin-top:12px;font-size:13px;opacity:.92}
+/* aviator */
+.hist2{display:flex;gap:6px;overflow-x:auto;padding:0 18px 12px}
+.hc{flex:none;padding:5px 11px;border-radius:99px;font-weight:700;font-size:13px;color:#fff}.hc.lo{background:#2f6bff}.hc.mid{background:#9b5cf6}.hc.hi{background:#ff6a1a}
+.astage{position:relative;margin:0 18px;border-radius:24px;background:linear-gradient(160deg,#120a05,#2a1204);border:2px solid #5a3418;height:250px;overflow:hidden;box-shadow:0 0 30px rgba(255,106,26,.25)}
+.astage canvas{position:absolute;inset:0;width:100%;height:100%}
+.amult{position:absolute;inset:0;display:grid;place-items:center;font:800 60px 'Bricolage Grotesque',sans-serif;color:#fff;text-shadow:0 4px 24px rgba(255,106,26,.7);pointer-events:none}.amult.crashed{color:#ef4565}
+.amsg{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:700;font-size:13px;color:#ffd9c0}
+.afair{position:absolute;top:8px;left:12px;right:12px;font-size:11px;color:#ffd9c0;opacity:.9;text-align:center;z-index:2}
+.arow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.arow label{margin:0 0 4px;font-size:13px;color:var(--mute)}
+.btn.cash{background:linear-gradient(90deg,#16b364,#35d98a)}
+.about{background:var(--surface);color:var(--ink);border-radius:28px;padding:22px;width:100%;max-width:340px;text-align:center;animation:pin .4s cubic-bezier(.2,1.5,.4,1)}
+.about h2{font-size:24px}.about p{color:var(--mute);margin:8px 0}.about svg{width:190px;height:190px;border-radius:14px;margin:8px 0;border:3px solid var(--brand)}
+.wal{border-radius:24px;overflow:hidden;background:#fff;color:#2a1405;border:3px solid var(--brand);box-shadow:0 10px 26px rgba(255,106,26,.25);margin-top:6px}
+.wal .top2{background:linear-gradient(135deg,#ff6a1a,#ffa23a);color:#fff;padding:14px 18px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.wal .amt{padding:18px 18px 6px;display:flex;align-items:center;gap:12px;font:800 40px 'Bricolage Grotesque',sans-serif;color:#2a1405}
+.wal .cn{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffd23f 55%,#e29a00);display:grid;place-items:center;font:800 22px 'Bricolage Grotesque',sans-serif;color:#8a5a00;flex:none}
+.wal .sub{padding:0 18px 16px;color:#8a6650;font-size:13px}
+.menu{margin-top:18px;background:var(--surface);border:2px solid var(--line);border-radius:20px;overflow:hidden}
+.menu button{display:flex;width:100%;align-items:center;gap:14px;padding:16px;background:none;color:var(--ink);font-weight:700;text-align:left;border-bottom:1px solid var(--line);font-size:16px}
+.menu button:last-child{border-bottom:0}.menu small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.doc{max-height:55vh;overflow:auto;text-align:left;margin:8px 0}.doc h3{font-size:15px;margin:14px 0 4px;color:var(--brand)}.doc p{margin:0;font-size:14px;color:var(--ink)}
+.about a,.about button.ok{display:block;margin:10px 0 0;padding:12px;border-radius:99px;font-weight:700;text-decoration:none;text-align:center}
+.about a{background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff}.about button.ok{background:var(--bg);color:var(--ink);width:100%;border:2px solid var(--line)}
+body.dk{background:#0a0705}
+body.dk #app{--bg:#0d0905;--surface:#1c130b;--ink:#fff3ea;--mute:#c9a88f;--line:#3b2615;color:var(--ink);background:radial-gradient(circle at 50% -8%,#6b2606,transparent 52%),radial-gradient(circle at 100% 100%,#3a1604,transparent 45%),#0a0705}
+body.dk .stage{background:linear-gradient(160deg,#1a0d04,#7a2a05 60%,#ff6a1a);box-shadow:0 0 40px rgba(255,106,26,.35)}
+body.dk .sec h3{color:#ffa23a}
+body.dk .chip{border-color:#5a3418}
+body.dk .back{border-color:#5a3418}
+.lw{position:relative}
+.lock{position:absolute;inset:-8px;border-radius:26px;background:rgba(40,16,0,.8);backdrop-filter:blur(3px);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:5;font-weight:700;text-align:center}
+.lock.on{display:flex}
+.ln{font:800 88px/1 'Bricolage Grotesque',sans-serif;color:var(--pop)}
+.ln.tk{animation:pt .6s ease-out}@keyframes pt{from{transform:scale(1.6);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ln.tk{animation:none}}
+.bs{display:flex;margin:16px 4px 0;border-radius:99px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.bs button{flex:1;padding:14px 0;color:#fff;font-weight:800;font-size:18px;position:relative}
+.bs .sm{background:linear-gradient(90deg,#2347d6,#4a8bff);border-radius:99px 0 0 99px}
+.bs .bg{background:linear-gradient(90deg,#16b364,#35d98a);border-radius:0 99px 99px 0}
+.bs small{display:block;font-weight:500;font-size:12px;opacity:.92}
+.bs button.sel{z-index:1;box-shadow:inset 0 0 0 4px #fff,0 0 0 3px var(--brand)}
+.pageblock{padding:24px 18px}.pageblock p{color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- AUTH -->
+<section id="auth">
+  <div class="hero">
+    <div class="brand">luxur<i>.</i>win</div>
+    <button type="button" id="vb" class="chip" style="margin-top:12px;font-size:13px;color:var(--ink)">✔ Official site · About</button>
+    <h1 id="authTitle">Hey, welcome back 👋</h1>
+    <p>Hey, good to see you! Play for fun with free virtual coins. No real money, ever.</p>
+  </div>
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button id="tPhone" class="on" type="button">Phone number</button>
+      <button id="tEmail" type="button">Email</button>
+    </div>
+    <div id="phoneBox">
+      <label for="phone">Phone number</label>
+      <div class="field"><input class="cc" type="text" value="+91" aria-label="Country code" readonly><input id="phone" type="text" inputmode="numeric" maxlength="10" placeholder="Enter your 10-digit number" autocomplete="tel-national"></div>
+    </div>
+    <div id="emailBox" class="hide">
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+    <div id="pw2Box" class="hide"><label for="pw2">Confirm password</label><input id="pw2" type="password" placeholder="Type it again" autocomplete="new-password"></div>
+    <div class="verify" id="verify">
+      <b id="vText">Verify you’re human: slide the dot onto the dashed spot</b>
+      <div class="track"><div class="mark" id="mark"></div><div class="knob" id="knob">›</div><input type="range" id="slide" min="0" max="100" value="0" aria-label="Human verification slider"></div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <p class="note" id="hint" style="margin:6px 0 0;text-align:left"></p>
+    <button class="btn" id="go" type="button" disabled>Log in</button>
+    <button class="btn alt" id="swap" type="button">Create an account</button>
+  </div>
+  <p class="note">Your account and virtual coins are saved on the Luxur.win server. Entertainment only: no deposits, no withdrawals, no cash prizes.</p>
+</section>
+
+<!-- LOBBY -->
+<section id="lobby" class="hide">
+  <div class="top"><div class="brand">luxur<i>.</i>win</div><div class="chip">Coins <em id="bal1">0</em></div></div>
+  <div class="banner"><h2>Hi there! Ready to play?</h2><p>Your free coins are waiting. Just for fun, no real money.</p><div class="coin">L</div></div>
+  <div id='ann' class='hide' style='margin:14px 18px 0;padding:12px 14px;border-radius:16px;background:var(--surface);border:2px solid var(--brand);font-weight:700'></div>
+  <div class="sec"><h3>Browse</h3>
+    <div class="cats" id="cats"></div></div>
+  <div class="sec"><h3>Platform recommendation</h3>
+    <div class="games" id="games"></div></div>
+  <p class="note">Virtual coins have no cash value and can’t be bought or withdrawn.</p>
+</section>
+
+<!-- WINGO 30s -->
+<section id="wg" class="hide">
+  <div class="wbar"><button class="back" id="wback" type="button" aria-label="Back to lobby">‹</button><h2>Wingo 30s</h2><div class="chip" style="margin-left:auto">Coins <em id="bal3">0</em></div></div>
+  <div class="stage"><div class="srow"><span>Round <b id="rno">1</b></span><span id="phase">Betting open</span></div>
+    <div class="tm" id="tm">30</div><div class="tbar"><i id="tbar"></i></div><div class="lb"><div class="nb big" id="lball">?</div><div id="lres">Waiting for the first draw</div></div></div>
+  <div class="sec"><h3>Pick a number or go Big/Small</h3><div class='lw'><div class="nums2" id="nb"></div><div class='bs' id='bsb'><button type='button' class='sm' data-b='S'>Small<small>0–4 · pays 2×</small></button><button type='button' class='bg' data-b='B'>Big<small>5–9 · pays 2×</small></button></div><div class='lock' id='lock' aria-live='polite'><div class='ln' id='ln'>5</div><div id='lk'>Bets are locked</div></div></div><p class="note" style="margin:8px 0 0;text-align:left">Everyone plays the same round, and the server draws a fresh random number every 30 seconds. Number and Big/Small are separate bets. Pick one or both: an exact number pays 8.5×, Big or Small pays 2×. Tap again to unselect. Virtual coins only.</p></div>
+  <div class="sec"><h3>Stake</h3><div class="stakes" id="stk2"></div><button class="btn" id="place" type="button">Place bet</button><div class="hist" id="bets" style="margin-top:12px"></div></div>
+  <div class="sec"><h3>Results</h3><div id="rtab"></div></div>
+  <div class="sec"><h3>My bets</h3><div id="mtab"></div></div>
+</section>
+
+<!-- AVIATOR -->
+<section id="av" class="hide">
+  <div class="wbar"><button class="back" id="aback" type="button" aria-label="Back to lobby">‹</button><h2>Aviator</h2><div class="chip" style="margin-left:auto">Coins <em id="bal4">0</em></div></div>
+  <div class="hist2" id="ahist"></div>
+  <div class="astage"><canvas id="acv" width="720" height="500"></canvas><div class="amult" id="am">1.00x</div><div class="afair" id="afair"></div><div class="amsg" id="amsg">Connecting…</div></div>
+  <div class="sec"><h3>Place your bet</h3>
+    <div class="stakes" id="astk"></div>
+    <div class="arow"><div><label for="astake">Stake</label><input id="astake" type="number" min="1" max="1000" value="10" inputmode="numeric"></div>
+    <div><label for="aauto">Auto cash-out (x)</label><input id="aauto" type="number" min="1.1" step="0.1" placeholder="optional, e.g. 2"></div></div>
+    <button class="btn" id="abtn" type="button">Bet</button>
+    <p class="note" style="margin:10px 0 0;text-align:left">Cash out before the plane flies away. The crash point is random, decided by the server before each flight, and nobody can change it. Virtual coins only.</p></div>
+  <div class="sec"><h3>My bets</h3><div id="amine"></div></div>
+</section>
+
+<!-- OTHER TABS -->
+<section id="other" class="hide"><div class="pageblock"><h2 id="otherT"></h2><p id="otherP"></p></div></section>
+
+<nav class="nav hide" id="nav">
+  <button data-v="lobby" class="on"><span>🏠</span>Home</button>
+  <button data-v="other" data-t="Activity"><span>📊</span>Activity</button>
+  <button data-v="other" data-t="Rewards"><span>🎁</span>Rewards</button>
+  <button data-v="other" data-t="Account"><span>👤</span>Account</button>
+</nav>
+</div>
+
+<script>/* If your backend runs on another domain, put its URL here, e.g. 'https://api.example.com'. Leave empty when the backend serves this page. */window.LUXUR_API='';</script>
+<script>/* EDIT THESE: shown in the About box. contact = a https:// link such as https://wa.me/91XXXXXXXXXX or https://t.me/yourname (leave '' to hide the button) */window.LUXUR_ABOUT={name:'The Luxur.win team',contact:'',site:'https://luxur-win.onrender.com'};</script>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let mode='login', usePhone=true, verified=false, target=60, user=null, bal=0;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),1800)}
+
+/* human verification */
+function newCaptcha(){verified=false;target=25+Math.floor(Math.random()*55);$('#mark').style.left=`calc(${target}% - ${target*0.36}px + 4px)`;$('#slide').value=0;$('#knob').style.left='4px';$('#knob').textContent='›';$('#verify').classList.remove('ok');$('#vText').textContent='Verify you’re human: slide the dot onto the dashed spot';refresh()}
+$('#slide').addEventListener('input',e=>{if(verified)return;const v=+e.target.value;$('#knob').style.left=`calc(${v}% - ${v*0.36}px + 4px)`;if(Math.abs(v-target)<=3)endSlide()});
+function endSlide(){if(verified)return;const v=+$('#slide').value;if(Math.abs(v-target)<=5){verified=true;$('#verify').classList.add('ok');$('#knob').textContent='✓';$('#vText').textContent='Verified. You’re human.';$('#err').textContent=''}else{$('#err').textContent='Verification missed. Try again.';newCaptcha();$('#err').textContent='Verification missed. Try again.'}refresh()}
+['change','pointerup','touchend'].forEach(ev=>$('#slide').addEventListener(ev,endSlide));
+
+function refresh(){const id=usePhone?$('#phone').value.trim():$('#email').value.trim();let m='';if(usePhone?!/^[6-9]\d{9}$/.test(id):!/^\S+@\S+\.\S+$/.test(id))m=usePhone?'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.':'Enter a valid email address.';else if($('#pw').value.length<6)m='Password needs at least 6 characters.';else if(mode==='register'&&$('#pw2').value!==$('#pw').value)m='Passwords don’t match.';else if(!verified)m='Finish the slider check to continue.';$('#hint').textContent=m;$('#go').disabled=!!m}
+$('#phone').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')});
+['#phone','#email','#pw','#pw2'].forEach(s=>$(s).addEventListener('input',refresh));
+function setTab(p){usePhone=p;$('#tPhone').classList.toggle('on',p);$('#tEmail').classList.toggle('on',!p);$('#phoneBox').classList.toggle('hide',!p);$('#emailBox').classList.toggle('hide',p);$('#err').textContent='';refresh()}
+$('#tPhone').onclick=()=>setTab(true);$('#tEmail').onclick=()=>setTab(false);
+function setMode(m){mode=m;const l=m==='login';$('#authTitle').textContent=l?'Hey, welcome back 👋':'Let’s get you started 🎉';$('#go').textContent=l?'Log in':'Register';$('#swap').textContent=l?'Create an account':'I already have an account';$('#pw2Box').classList.toggle('hide',l);$('#err').textContent='';newCaptcha()}
+$('#swap').onclick=()=>setMode(mode==='login'?'register':'login');
+
+/* api */
+const API=window.LUXUR_API||'';
+let token=store.get('lw_token');
+async function api(p,body){
+  const o={headers:{'content-type':'application/json'}};
+  if(token)o.headers.authorization='Bearer '+token;
+  if(body){o.method='POST';o.body=JSON.stringify(body)}
+  let r;try{r=await fetch(API+p,o)}catch(e){throw new Error('Can’t reach the server. Check your connection.')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(r.status===401&&token)logout();const e=new Error(j.error||'Something went wrong.');e.status=r.status;throw e}
+  return j}
+$('#go').onclick=async()=>{
+  const id=usePhone?$('#phone').value.trim():$('#email').value.trim().toLowerCase();
+  $('#go').disabled=true;$('#go').textContent='One moment…';
+  try{const r=await api('/api/'+(mode==='register'?'register':'login'),{id,password:$('#pw').value});
+    token=r.token;store.set('lw_token',token);user=r.id;bal=r.coins;
+    if(mode==='register')toast('Welcome aboard! 1,000 free coins are in your wallet 🎉');
+    $('#pw').value='';$('#pw2').value='';enter()}
+  catch(e){newCaptcha();$('#err').textContent=e.message}
+  $('#go').textContent=mode==='login'?'Log in':'Register';refresh()};
+
+/* session */
+function paint(){$('#bal1').textContent=$('#bal3').textContent=$('#bal4').textContent=bal.toLocaleString('en-IN')}
+function show(v){['auth','lobby','wg','av','other'].forEach(s=>$('#'+s).classList.toggle('hide',s!==v));$('#nav').classList.toggle('hide',v==='auth'||v==='wg'||v==='av');document.body.classList.toggle('dk',v==='wg'||v==='av');window.scrollTo(0,0)}
+function enter(){paint();startSync();show('lobby')}
+function logout(){token=null;store.set('lw_token',null);user=null;stopSync();setMode('login');show('auth')}
+$$('#nav button').forEach(b=>b.onclick=()=>{
+  $$('#nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  if(b.dataset.v==='lobby')return show('lobby');
+  const t=b.dataset.t,p=$('#otherP');$('#otherT').textContent=t;
+  if(t==='Account')accountView();
+  else if(t==='Rewards')rewardsView();else p.textContent='Your bets are listed on the Wingo screen under My bets.';
+  show('other')});
+
+/* lobby */
+const cats=[['🏆','Popular'],['🎟️','Lottery'],['🎰','Slots'],['🃏','Cards'],['⚽','Sports'],['🎣','Fishing'],['🎲','Casino'],['✨','Original']];
+$('#cats').innerHTML=cats.map(c=>`<button class="cat" data-n="${c[1]}"><span>${c[0]}</span>${c[1]}</button>`).join('');
+$$('.cat').forEach(b=>b.onclick=()=>toast(b.dataset.n==='Popular'?'Wingo is live below':b.dataset.n+' is coming soon'));
+const gl=[['Wingo','linear-gradient(160deg,#ff8a3d,#e0245e)',1,'<svg viewBox="0 0 100 104" width="100%" height="100%" aria-label="Wingo"><defs><radialGradient id="coinGrad" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff6c2"/><stop offset=".55" stop-color="#ffd23f"/><stop offset="1" stop-color="#e29a00"/></radialGradient><radialGradient id="coinGlow" cx="50%" cy="46%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="46" r="46" fill="url(#coinGlow)"/><circle cx="50" cy="46" r="28" fill="url(#coinGrad)" stroke="#e29a00" stroke-width="4"/><circle cx="50" cy="46" r="20" fill="none" stroke="#e29a00" stroke-width="2"/><text x="50" y="55" text-anchor="middle" font-size="26" font-weight="800" fill="#8a5a00" font-family="sans-serif">W</text><circle cx="20" cy="22" r="11" fill="#ef4565" stroke="#fff" stroke-width="2"/><text x="20" y="27" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="sans-serif">5</text><circle cx="82" cy="26" r="10" fill="#16b364" stroke="#fff" stroke-width="2"/><text x="82" y="31" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="sans-serif">7</text><circle cx="84" cy="74" r="9" fill="#9b5cf6" stroke="#fff" stroke-width="2"/><text x="84" y="79" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">0</text><circle cx="14" cy="64" r="6" fill="#ffd23f" stroke="#e29a00" stroke-width="2"/><circle cx="30" cy="82" r="5" fill="#ffd23f" stroke="#e29a00" stroke-width="2"/><ellipse cx="38" cy="32" rx="8" ry="4" fill="#fff" opacity=".6" transform="rotate(-30 38 32)"/><circle cx="70" cy="10" r="3" fill="#fff" opacity=".7"/><text x="50" y="98" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="sans-serif">WINGO</text></svg>'],['Aviator','linear-gradient(160deg,#ff6a1a,#3a1c0b)',1,'<svg viewBox="0 0 100 104" width="100%" height="100%" aria-label="Aviator"><text x="50" y="58" text-anchor="middle" font-size="46">✈️</text><text x="50" y="92" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="sans-serif">AVIATOR</text></svg>'],['Vortex','linear-gradient(160deg,#16b364,#0b4a3a)'],['Chicken Road','linear-gradient(160deg,#ffb300,#c25100)'],['Money Coming','linear-gradient(160deg,#3ca75e,#16543a)'],['Crash','linear-gradient(160deg,#ef4565,#6d1230)']];
+$('#games').innerHTML=gl.map(g=>`<button class="g ${g[2]?'live':'soon'}" data-n="${g[0]}"><span class="tag">${g[2]?'Play':'Coming soon'}</span><div class="art" style="background:${g[1]}">${g[3]||g[0]}</div><div class="nm">${g[2]?'Free play':'Coming soon'}</div></button>`).join('');
+$$('.g').forEach(b=>b.onclick=()=>b.classList.contains('live')?(b.dataset.n==='Aviator'?openAviator():openGame()):toast(b.dataset.n+' is coming soon'));
+
+
+/* wingo (live from the server: shared clock, fair random draw) */
+const pl=x=>x==='S'?'Small':x==='B'?'Big':x;
+let st=null,off=0,tL=30,WN=30,LOCK=5,serial=1,drawing=false,wres=[],mine=[],wpick=null,wbs=null,wstake=10,sync=null,pc=0,betRound=0;
+$('#nb').innerHTML=[...Array(10).keys()].map(n=>`<button type='button' class='nb' data-n='${n}' aria-label='Number ${n}'>${n}</button>`).join('');
+$('#stk2').innerHTML=[10,50,100,500].map(s=>`<button type='button' data-s='${s}' class='${s===10?'sel':''}'>${s}</button>`).join('');
+$$('#nb button').forEach(b=>b.onclick=()=>{const on=b.classList.contains('sel');$$('#nb button').forEach(x=>x.classList.remove('sel'));if(on)wpick=null;else{b.classList.add('sel');wpick=+b.dataset.n}});
+$$('#bsb button').forEach(b=>b.onclick=()=>{const on=b.classList.contains('sel');$$('#bsb button').forEach(x=>x.classList.remove('sel'));if(on)wbs=null;else{b.classList.add('sel');wbs=b.dataset.b}});
+$$('#stk2 button').forEach(b=>b.onclick=()=>{$$('#stk2 button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');wstake=+b.dataset.s});
+$('#wback').onclick=()=>show('lobby');
+function openGame(){show('wg');loadMine().then(paintW);paintW()}
+function paintW(){
+  $('#rno').textContent=serial;$('#tm').textContent=String(Math.max(tL,0)).padStart(2,'0');$('#tbar').style.width=Math.max(0,Math.min(100,tL/WN*100))+'%';
+  const closed=drawing||tL<=LOCK;$('#phase').textContent=drawing?'Drawing…':closed?'Betting closed':'Betting open';$('#place').disabled=closed||!st;
+  {const L=$('#lock'),ln=$('#ln');L.classList.toggle('on',closed);if(closed){const v=drawing?'…':tL;if(ln.textContent!=v){ln.textContent=v;ln.classList.remove('tk');void ln.offsetWidth;ln.classList.add('tk')}$('#lk').textContent=drawing?'Drawing the number…':'Bets are locked'}}
+  $('#lball').classList.toggle('spin',drawing);
+  if(drawing){$('#lball').textContent='?';$('#lres').textContent='Drawing the number…'}
+  else{$('#lball').textContent=wres.length?+wres[0].n:'?';$('#lres').textContent=wres.length?'Round '+wres[0].r+' result':'Waiting for the first draw'}
+  const cur=mine.filter(b=>b.r===serial&&!b.done);
+  $('#bets').innerHTML=cur.length?cur.map(b=>`<span class='chip'>${b.kind==='num'?'No. '+(+b.pick):pl(b.kind)} · ${+b.stake}</span>`).join(''):`<span style='color:var(--mute)'>No bets in this round yet</span>`;
+  const H=(a,c)=>`<div class='tr' style='--c:${c};font-weight:700;color:var(--mute)'>${a.map(x=>`<span>${x}</span>`).join('')}</div>`;
+  $('#rtab').innerHTML=H(['Round','Number','Size'],3)+(wres.length?wres.map(x=>`<div class='tr'><span>${+x.r}</span><b class='nb mini'>${+x.n}</b><span style='color:${x.n>=5?"var(--green)":"#4a8bff"};font-weight:700'>${x.n>=5?'Big':'Small'}</span></div>`).join(''):`<p class='note'>Results will appear here.</p>`);
+  $('#mtab').innerHTML=H(['Round','Pick','Stake','Result'],4)+(mine.length?mine.slice(0,15).map(x=>`<div class='tr' style='--c:4'><span>${+x.r}</span><span>${x.kind==='num'?+x.pick:pl(x.kind)}</span><span>${+x.stake}</span><b style='color:${!x.done?'var(--mute)':x.win?'var(--green)':'var(--red)'}'>${!x.done?'Pending':x.win?'+'+x.win:'-'+x.stake}</b></div>`).join(''):`<p class='note'>Your bets will appear here.</p>`)}
+async function loadMine(){try{mine=await api('/api/my-bets')}catch(e){}}
+async function poll(){try{const s=await api('/api/state');off=s.serverTime-Date.now();st=s;WN=s.roundSeconds;LOCK=s.lockSeconds;wres=s.results;onState()}catch(e){}}
+async function onState(){
+  const a=$('#ann');a.textContent=st.announcement||'';a.classList.toggle('hide',!st.announcement);
+  if(betRound){const res=wres.find(x=>x.r===betRound);if(res){const rr=betRound;betRound=0;
+    await loadMine();try{const m=await api('/api/me');bal=m.coins;paint()}catch(e){}
+    const won=mine.filter(b=>b.r===rr&&b.done).reduce((t,b)=>t+(b.win||0),0);popup(won>0,won,res.n,rr)}}
+  tickUI()}
+function tickUI(){if(!st)return;const left=Math.ceil((st.endsAt-(Date.now()+off))/1000);tL=Math.max(0,Math.min(WN,left));serial=st.round;drawing=left<=0;paintW();if(drawing&&Date.now()+off>st.endsAt+8000)$('#phase').textContent='Waiting for the next round…'}
+async function startSync(){if(sync)return;sync=-1;await loadMine();const p=mine.find(b=>!b.done);if(p)betRound=p.r;await poll();sync=setInterval(()=>{tickUI();if(drawing||++pc%2===0)poll();if(++qc%5===0)pollReq()},1000)}
+function stopSync(){clearInterval(sync);sync=null;st=null;mine=[];betRound=0;reqPrev={};stopAv()}
+$('#place').onclick=async()=>{
+  if(wpick===null&&!wbs)return toast('Pick a number, Big or Small first 🙂');
+  if(drawing||tL<=LOCK)return toast('Betting’s closed. Jump in on the next round!');
+  const list=[];if(wpick!==null)list.push({kind:'num',pick:wpick,stake:wstake});if(wbs)list.push({kind:wbs,stake:wstake});
+  if(bal<wstake*list.length){if(bal<10){try{const r=await api('/api/topup',{});bal=r.coins;paint();return toast('Topped up to 1,000 free coins')}catch(e){}}return toast('Not enough coins for that stake. Try a smaller one.')}
+  $('#place').disabled=true;
+  try{for(const b of list){const r=await api('/api/bet',b);bal=r.coins;betRound=r.round}paint();toast('Bet placed! Good luck 🍀')}catch(e){toast(e.message)}
+  await loadMine();paintW()};
+const EMB="<svg viewBox='0 0 200 100' width='200' height='100' aria-hidden='true'><defs><linearGradient id='wgl' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#fff'/><stop offset='1' stop-color='#ffe3c4'/></linearGradient></defs><path d='M100 50C72 12 32 16 6 40c30-2 48 10 58 32 12-14 24-20 36-18z' fill='url(#wgl)'/><path d='M100 50c28-38 68-34 94-10-30-2-48 10-58 32-12-14-24-20-36-18z' fill='url(#wgl)'/><circle cx='100' cy='56' r='34' fill='#fff'/><circle cx='100' cy='56' r='27' style='fill:var(--ac)'/><text x='100' y='67' text-anchor='middle' font-size='30' fill='#fff' font-family='sans-serif'>@G</text></svg>";
+function card(o){const m=document.createElement('div');m.className='modal';
+  m.innerHTML="<div class='rcw "+(o.win?'win':'lose')+"' role='dialog' aria-live='polite'><div class='emb'>"+EMB.replace('@G',o.glyph||'\u2605')+"</div><div class='rc'><div class='rib'><span id='rh'></span></div><div class='chs' id='rchs'></div><div class='tk2'><div class='tl' id='rtl'></div><div class='ta' id='rta'></div></div><div class='cl' id='rcl'></div></div></div>";
+  document.body.append(m);
+  m.querySelector('#rh').textContent=o.head;(o.chips||[]).forEach(c=>{const s=document.createElement('span');s.className='chip2';s.textContent=c;m.querySelector('#rchs').append(s)});
+  m.querySelector('#rtl').textContent=o.label;m.querySelector('#rta').textContent=o.amount;
+  let n=3;const cl=m.querySelector('#rcl');cl.textContent='Closes in 3s';let iv;const close=()=>{clearInterval(iv);m.remove()};
+  iv=setInterval(()=>{n--;if(n<=0)close();else cl.textContent='Closes in '+n+'s'},1000);
+  m.onclick=close;beep(o.win);if(o.win)confetti()}
+function popup(win,amt,n,r){card({win,glyph:'\u2605',head:win?'Congratulations':'Sorry, you lose',chips:['Round '+r,'No. '+n,n>=5?'Big':'Small'],label:win?'Won':'Better luck next time',amount:win?'+'+amt+' coins':'0 coins'})}
+function beep(win){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain(),f=win?[523,659,784]:[330,262],e=a.currentTime+f.length*.14+.1;o.connect(g);g.connect(a.destination);o.type='triangle';f.forEach((v,i)=>o.frequency.setValueAtTime(v,a.currentTime+i*.14));g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,e);o.start();o.stop(e+.02)}catch(e){}}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=document.createElement('canvas');c.id='cf';c.width=innerWidth;c.height=innerHeight;document.body.append(c);
+  const x=c.getContext('2d'),cols=['#ff6a1a','#ffa23a','#ff8a00','#ffd23f','#ff4d00'];
+  const P=[...Array(140)].map(()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.6,v:2+Math.random()*4,s:4+Math.random()*6,c:cols[Math.random()*5|0],r:Math.random()*6,w:Math.random()*.2-.1}));
+  const t0=performance.now();
+  (function f(t){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.y/30)*1.5;p.r+=p.w;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*1.6);x.restore()});if(t-t0<3000)requestAnimationFrame(f);else c.remove()})(t0)}
+/* reward codes */
+let reqPrev={},qc=0;const seen=new Set(store.get('lw_seen')||[]);
+function coinPop(c){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class='pop win' style='max-width:280px' role='dialog' aria-live='polite'><h2>Yay! 🎉</h2><div class='wt'>You got +${+c} coins</div><button type='button'>Awesome</button></div>`;document.body.append(m);const close=()=>m.remove();m.querySelector('button').onclick=close;m.onclick=e=>{if(e.target===m)close()};setTimeout(close,6000);beep(true);confetti()}
+function rewardsView(){const p=$('#otherP');p.textContent='Got a reward code? Enter it below. Your request goes to the host for approval, then the coins arrive.';
+  const i=document.createElement('input');i.type='text';i.id='rc';i.placeholder='Enter code';i.maxLength=16;i.autocomplete='off';i.style.margin='14px 0 8px';
+  const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Submit';
+  const l=document.createElement('div');l.id='rl';l.style.marginTop='16px';
+  const n=document.createElement('p');n.className='note';n.textContent='Reward codes are free virtual coins. They have no cash value and can’t be bought, sold or withdrawn.';
+  p.append(i,b,l,n);
+  b.onclick=async()=>{b.disabled=true;try{const r=await api('/api/redeem',{code:i.value});toast('Sent! Waiting for approval ('+r.coins+' coins) ⏳');i.value=''}catch(e){toast(e.message)}b.disabled=false;pollReq()};
+  pollReq()}
+async function pollReq(){try{const r=await api('/api/my-requests');
+  for(const x of r){
+    if(x.status==='approved'&&!seen.has(x.id)){seen.add(x.id);store.set('lw_seen',[...seen].slice(-50));coinPop(x.coins);try{const m=await api('/api/me');bal=m.coins;paint()}catch(e){}}
+    if(reqPrev[x.id]==='pending'&&x.status==='declined')toast('Your code request was declined.')}
+  reqPrev={};r.forEach(x=>{reqPrev[x.id]=x.status});
+  const l=$('#rl');if(l){l.replaceChildren();r.forEach(x=>{const d=document.createElement('div');d.className='tr';d.style.setProperty('--c','3');[x.code,'+'+x.coins,x.status==='pending'?'Pending…':x.status==='approved'?'Approved':'Declined'].forEach(v=>{const sp=document.createElement('span');sp.textContent=v;d.append(sp)});l.append(d)})}
+}catch(e){}}
+
+/* about / verification (no payment links) */
+function aboutBox(){const A=window.LUXUR_ABOUT||{};const m=document.createElement('div');m.className='modal';
+  const c=document.createElement('div');c.className='about';c.setAttribute('role','dialog');
+  const t=document.createElement('h2');t.textContent='Official Luxur.win ✔';
+  const p1=document.createElement('p');p1.textContent='Run by: '+(A.name||'The Luxur.win team');
+  const p2=document.createElement('p');p2.textContent='A free-play game with virtual coins only. No deposits, no withdrawals, no cash prizes.';
+  const q=document.createElement('div');q.innerHTML=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33' shape-rendering='crispEdges' role='img' aria-label='QR code for the official Luxur.win site'><rect width='33' height='33' fill='#fff'/><path d='M4 4h7v1h-7zM14 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM22 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM14 5h1v1h-1zM17 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h3v1h-3zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h3v1h-3zM28 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h4v1h-4zM19 7h2v1h-2zM22 7h1v1h-1zM24 7h3v1h-3zM28 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h3v1h-3zM28 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM13 9h2v1h-2zM17 9h2v1h-2zM20 9h1v1h-1zM22 9h1v1h-1zM28 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h7v1h-7zM13 11h1v1h-1zM15 11h2v1h-2zM18 11h1v1h-1zM4 12h2v1h-2zM9 12h3v1h-3zM13 12h2v1h-2zM16 12h3v1h-3zM24 12h2v1h-2zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM14 13h2v1h-2zM17 13h3v1h-3zM21 13h1v1h-1zM23 13h5v1h-5zM4 14h2v1h-2zM9 14h2v1h-2zM13 14h1v1h-1zM16 14h7v1h-7zM25 14h1v1h-1zM27 14h2v1h-2zM5 15h2v1h-2zM9 15h1v1h-1zM12 15h1v1h-1zM14 15h2v1h-2zM19 15h7v1h-7zM28 15h1v1h-1zM5 16h1v1h-1zM7 16h1v1h-1zM9 16h2v1h-2zM13 16h2v1h-2zM16 16h1v1h-1zM19 16h1v1h-1zM22 16h2v1h-2zM28 16h1v1h-1zM4 17h2v1h-2zM11 17h1v1h-1zM13 17h4v1h-4zM18 17h4v1h-4zM23 17h1v1h-1zM27 17h1v1h-1zM4 18h1v1h-1zM8 18h4v1h-4zM16 18h2v1h-2zM19 18h2v1h-2zM23 18h3v1h-3zM27 18h2v1h-2zM4 19h1v1h-1zM6 19h3v1h-3zM11 19h2v1h-2zM15 19h2v1h-2zM18 19h1v1h-1zM22 19h2v1h-2zM25 19h2v1h-2zM28 19h1v1h-1zM4 20h2v1h-2zM10 20h1v1h-1zM17 20h2v1h-2zM20 20h5v1h-5zM26 20h1v1h-1zM12 21h1v1h-1zM14 21h2v1h-2zM20 21h1v1h-1zM24 21h1v1h-1zM4 22h7v1h-7zM12 22h2v1h-2zM15 22h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM28 22h1v1h-1zM4 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM4 24h1v1h-1zM6 24h3v1h-3zM10 24h1v1h-1zM13 24h1v1h-1zM16 24h9v1h-9zM26 24h2v1h-2zM4 25h1v1h-1zM6 25h3v1h-3zM10 25h1v1h-1zM13 25h3v1h-3zM17 25h2v1h-2zM21 25h2v1h-2zM27 25h2v1h-2zM4 26h1v1h-1zM6 26h3v1h-3zM10 26h1v1h-1zM13 26h2v1h-2zM16 26h4v1h-4zM21 26h1v1h-1zM25 26h2v1h-2zM28 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h2v1h-2zM19 27h6v1h-6zM28 27h1v1h-1zM4 28h7v1h-7zM12 28h1v1h-1zM15 28h2v1h-2zM20 28h1v1h-1zM22 28h1v1h-1zM25 28h1v1h-1zM28 28h1v1h-1z' fill='#000'/></svg>`;
+  const p3=document.createElement('p');p3.textContent='Scan to open the official site: '+(A.site||'');
+  c.append(t,p1,p2,q,p3);
+  if(A.contact&&/^https:\/\//.test(A.contact)){const a=document.createElement('a');a.href=A.contact;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Contact the owner';c.append(a)}
+  const b=document.createElement('button');b.type='button';b.className='ok';b.textContent='Close';c.append(b);m.append(c);document.body.append(m);
+  const close=()=>m.remove();b.onclick=close;m.onclick=e=>{if(e.target===m)close()}}
+$('#vb').onclick=aboutBox;
+
+/* account: wallet, customer care, agreements */
+const AGREE=[
+['Last updated','3 December 2026. By creating an account or playing, you accept these terms.'],
+['1. What Luxur.win is','Luxur.win is a free-play entertainment game. Nothing on this site is real-money gambling, a financial product or an investment.'],
+['2. Virtual coins','Coins are virtual game points with no monetary value. They cannot be bought, sold, transferred, exchanged or withdrawn. Luxur.win does not accept deposits and does not pay out money or prizes of any kind.'],
+['3. Fair, random draws','Each round’s number is generated randomly by the server. Neither the operator nor any admin tool has a way to choose or change a result. Past results do not predict future results.'],
+['4. Reward codes','Reward codes are free promotional codes given out by the operator. Each code works once, may be approved or declined, and may not be sold, traded or offered for payment. Anyone who sells codes may lose their account.'],
+['5. Who can play','You must be 18 or older, or the age of majority where you live. You are responsible for following the laws that apply to you.'],
+['6. Your account','Give a real phone number or email and keep your password private. One account per person. You are responsible for all activity on your account.'],
+['7. Fair use','No bots, scripts, exploits, multiple accounts or attempts to damage or abuse the service. We may suspend or remove accounts and reset coins if these rules are broken.'],
+['8. Your data','We store your phone number or email, a scrambled version of your password, your coin balance, your bets and your code requests. We use them only to run the game and we do not sell them. You can ask customer care to delete your account.'],
+['9. Availability','The service is provided “as is”. It may be paused, changed or reset at any time, and balances, rounds and codes may be lost or reset. We do not guarantee uninterrupted service.'],
+['10. Play responsibly','This is for fun. Take breaks and do not let it get in the way of work, study or sleep.'],
+['11. Changes','We may update these terms. Continuing to use Luxur.win means you accept the updated terms.'],
+['12. Contact','Use Customer care in your Account page for any question about these terms.']];
+function sheet(title,fill){const m=document.createElement('div');m.className='modal';const c=document.createElement('div');c.className='about';c.setAttribute('role','dialog');
+  const h=document.createElement('h2');h.textContent=title;c.append(h);fill(c);
+  const b=document.createElement('button');b.type='button';b.className='ok';b.textContent='Close';c.append(b);m.append(c);document.body.append(m);
+  const close=()=>m.remove();b.onclick=close;m.onclick=e=>{if(e.target===m)close()}}
+function care(){sheet('Customer care',c=>{const A=window.LUXUR_ABOUT||{};const p=document.createElement('p');
+  p.textContent='Need help with your account, a code request or a missing balance? Contact us and mention your login number or email.';c.append(p);
+  if(A.contact&&/^https:\/\//.test(A.contact)){const a=document.createElement('a');a.href=A.contact;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Chat with customer care';c.append(a)}
+  else{const q=document.createElement('p');q.textContent='Customer care contact is being set up.';c.append(q)}})}
+function agree(){sheet('Agreements',c=>{const d=document.createElement('div');d.className='doc';
+  AGREE.forEach(([t,x])=>{const e=document.createElement('h3');e.textContent=t;const q=document.createElement('p');q.textContent=x;d.append(e,q)});c.append(d)})}
+function accountView(){const p=$('#otherP');p.replaceChildren();
+  const w=document.createElement('div');w.className='wal';
+  w.innerHTML="<div class='top2'><span>Wallet balance</span><span>Virtual coins</span></div><div class='amt'><span class='cn'>L</span><span id='wbal'></span></div><div class='sub'>For play only. No cash value, no withdrawals.</div>";
+  p.append(w);$('#wbal').textContent=bal.toLocaleString('en-IN');
+  const who=document.createElement('div');who.style.cssText='margin:12px 2px;font-size:14px;color:var(--mute)';who.textContent='Signed in as '+user;p.append(who);
+  const menu=document.createElement('div');menu.className='menu';
+  [['🎧','Customer care','Get help with your account',care],['📄','Agreements','Terms, fair play and privacy',agree],['🚪','Log out','',logout]].forEach(([i,t,s,fn])=>{
+    const b=document.createElement('button');b.type='button';const ic=document.createElement('span');ic.textContent=i;const tx=document.createElement('span');tx.textContent=t;
+    if(s){const sm=document.createElement('small');sm.textContent=s;tx.append(sm)}b.append(ic,tx);b.onclick=fn;menu.append(b)});
+  p.append(menu)}
+
+/* aviator (server-run crash game, virtual coins only) */
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+let avFair=0,AV=null,avOff=0,avTimer=null,avQ=null,avShown=0,avPaid=0,avBusy=false;
+$('#astk').innerHTML=[10,50,100,500].map(s=>`<button type='button' data-s='${s}'>${s}</button>`).join('');
+$$('#astk button').forEach(b=>b.onclick=()=>{$('#astake').value=b.dataset.s});
+$('#aback').onclick=()=>{show('lobby');stopAv()};
+function openAviator(){show('av');paint();startAv();avLoadMine()}
+function startAv(){if(avTimer)return;avPoll();avTimer=setInterval(avPoll,700);requestAnimationFrame(avFrame)}
+function stopAv(){clearInterval(avTimer);avTimer=null;AV=null}
+const avM=()=>{if(!AV)return 1;const n=Date.now()+avOff;return AV.phase==='fly'?Math.max(1,Math.floor(Math.exp(AV.rate*(n-AV.flyStart))*100)/100):AV.phase==='crash'?(AV.crashAt||1):1};
+async function avPoll(){if(avBusy||!avTimer)return;avBusy=true;try{const s=await api('/api/aviator/state');avOff=s.serverTime-Date.now();AV=s;await onAv()}catch(e){}avBusy=false}
+function winCard(win,m){card({win:true,glyph:'\u2708',head:'Congratulations',chips:['Round '+AV.round,'Cashed out '+m.toFixed(2)+'x'],label:'Won',amount:'+'+win+' coins'})}
+async function onAv(){
+  $('#ahist').replaceChildren(...AV.history.map(h=>{const s=document.createElement('span');s.className='hc '+(h.cp<2?'lo':h.cp<10?'mid':'hi');s.textContent=h.cp.toFixed(2)+'x';s.style.cursor='pointer';s.onclick=async()=>{if(!h.salt)return toast('Round '+h.r+': older round, no proof stored');const ok=(await sha(h.cp.toFixed(2)+':'+h.salt))===h.commit;toast('Round '+h.r+': '+(ok?'verified fair ✓':'could not verify'))};return s}));
+  if(AV.phase==='crash'&&avFair!==AV.round&&AV.salt){avFair=AV.round;const ok=(await sha((+AV.crashAt).toFixed(2)+':'+AV.salt))===AV.commit;$('#afair').textContent=ok?'✓ Verified fair: the crash point matches the code shown before the flight':'⚠ Verification failed'}
+  if(AV.phase==='bet'&&avQ){const q=avQ;avQ=null;await placeAv(q)}
+  if(AV.phase==='crash'&&avShown!==AV.round){avShown=AV.round;const b=AV.myBet;
+    if(b){try{const m=await api('/api/me');bal=m.coins;paint()}catch(e){}avLoadMine();
+      if(b.cash){if(avPaid!==AV.round)winCard(b.win,b.cash)}
+      else card({win:false,glyph:'\u2708',head:'Flew away!',chips:['Round '+AV.round,'Crashed at '+(+AV.crashAt).toFixed(2)+'x'],label:'You lost',amount:'-'+b.stake+' coins'})}}
+  avUI()}
+async function placeAv(q){try{const r=await api('/api/aviator/bet',q);bal=r.coins;paint();toast('Bet placed \u2708\ufe0f')}catch(e){toast(e.message)}avPoll()}
+$('#abtn').onclick=async()=>{
+  if(!AV)return;
+  const my=AV.myBet,stake=Math.trunc(+$('#astake').value),auto=+$('#aauto').value||0;
+  if(AV.phase==='fly'&&my&&!my.cash){try{const r=await api('/api/aviator/cashout',{});bal=r.coins;paint();avPaid=AV.round;winCard(r.win,r.mult)}catch(e){toast(e.message)}avPoll();return}
+  if(avQ){avQ=null;toast('Queued bet cancelled');return avUI()}
+  if(my)return toast('Your bet is already in for this flight');
+  if(!(stake>=1&&stake<=1000))return toast('Stake must be between 1 and 1000');
+  if(stake>bal)return toast('Not enough coins for that stake. Try a smaller one.');
+  if(AV.phase==='bet')await placeAv({stake,auto});else{avQ={stake,auto};toast('Queued for the next flight \u2708\ufe0f');avUI()}};
+function avUI(){if(!AV)return;if(AV.phase!=='crash'&&AV.commit)$('#afair').textContent='🔒 Fair code '+AV.commit.slice(0,12)+'… (locks the crash point before the flight)';const b=$('#abtn'),my=AV.myBet,n=Date.now()+avOff;let t='Bet',dis=false;
+  if(AV.phase==='bet'){$('#amsg').textContent='Next flight in '+Math.max(0,Math.ceil((AV.betEnds-n)/1000))+'s \u00b7 place your bet';t=my?'Bet placed \u2713':avQ?'Queued (tap to cancel)':'Bet '+(Math.trunc(+$('#astake').value)||0);dis=!!my}
+  else if(AV.phase==='fly'){$('#amsg').textContent='In flight\u2026';if(my&&!my.cash)t='Cash out +'+Math.floor(my.stake*avM());else if(my){t='Cashed out \u2713';dis=true}else t=avQ?'Queued (tap to cancel)':'Bet next flight'}
+  else{$('#amsg').textContent='Flew away at '+(+AV.crashAt||1).toFixed(2)+'x';t=avQ?'Queued (tap to cancel)':'Bet next flight'}
+  b.textContent=t;b.disabled=dis;b.classList.toggle('cash',AV.phase==='fly'&&!!my&&!my.cash)}
+function avFrame(){if(!avTimer)return;avDraw();avUI();requestAnimationFrame(avFrame)}
+function avDraw(){const c=$('#acv'),x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!AV)return;
+  const n=Date.now()+avOff,crash=AV.phase==='crash',r=AV.rate,m=avM();
+  $('#am').textContent=(AV.phase==='bet'?1:m).toFixed(2)+'x';$('#am').className='amult'+(crash?' crashed':'');
+  x.strokeStyle='rgba(255,255,255,.07)';x.lineWidth=2;for(let i=1;i<5;i++){x.beginPath();x.moveTo(0,H*i/5);x.lineTo(W,H*i/5);x.stroke()}
+  x.font='56px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  if(AV.phase==='bet'){x.fillText('\u2708\ufe0f',70,H-56);return}
+  const T=crash?Math.log(AV.crashAt||1)/r:Math.max(0,n-AV.flyStart),Tv=Math.max(T,5000),Mv=Math.max(2,m*1.2);
+  const px=t=>60+(t/Tv)*(W-140),py=v=>H-50-((v-1)/(Mv-1))*(H-120);
+  x.beginPath();x.moveTo(px(0),py(1));for(let i=1;i<=70;i++){const t=T*i/70;x.lineTo(px(t),py(Math.exp(r*t)))}
+  x.strokeStyle=crash?'#ef4565':'#ff6a1a';x.lineWidth=7;x.stroke();
+  x.lineTo(px(T),H);x.lineTo(px(0),H);x.closePath();x.fillStyle=crash?'rgba(239,69,101,.18)':'rgba(255,106,26,.22)';x.fill();
+  if(!crash)x.fillText('\u2708\ufe0f',px(T),py(Math.exp(r*T))-18)}
+async function avLoadMine(){try{const a=await api('/api/aviator/mine');
+  const H=(l,c)=>`<div class='tr' style='--c:${c};font-weight:700;color:var(--mute)'>${l.map(v=>`<span>${v}</span>`).join('')}</div>`;
+  $('#amine').innerHTML=H(['Round','Bet','Cash-out','Crash','Result'],5)+(a.length?a.map(y=>`<div class='tr' style='--c:5'><span>${+y.r}</span><span>${+y.stake}</span><span>${y.cash?(+y.cash).toFixed(2)+'x':'\u2014'}</span><span>${(+y.cp).toFixed(2)}x</span><b style='color:${y.win?'var(--green)':'var(--red)'}'>${y.win?'+'+(+y.win):'-'+(+y.stake)}</b></div>`).join(''):`<p class='note'>Your flights will appear here.</p>`)}catch(e){}}
+
+/* boot */
+setMode('login');
+(async()=>{if(token){try{const m=await api('/api/me');user=m.id;bal=m.coins;enter()}catch(e){}}})();
+</script>
+</body>
+</html>
