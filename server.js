@@ -12,7 +12,7 @@ const ORIGIN = process.env.ALLOWED_ORIGIN || '*';    // set to your site URL in 
 const FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const START_COINS = 1000, STAKES = [10, 50, 100, 500];
 
-let db = { users: {}, bets: [], results: [], round: null, announcement: '', seq: 0, codes: {}, requests: [] };
+let db = { users: {}, bets: [], results: [], round: null, announcement: '', seq: 0, codes: {}, requests: [], aviHist: [], aviMine: [], aviOpen: {}, aviSeq: 0 };
 // Storage: if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are set, everything is saved permanently in Upstash (free tier).
 // Otherwise it falls back to a local file, which on Render's free plan is wiped on restart.
 const UP_URL = process.env.UPSTASH_REDIS_REST_URL, UP_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN, KEY = 'luxur:db';
@@ -60,6 +60,40 @@ setInterval(() => {
   if (!db.round) startRound((db.results[0] ? db.results[0].r : 0) + 1);
   else if (now() >= db.round.endsAt) draw();
 }, 500);
+
+/* ---------- Aviator (crash game, virtual coins) ---------- */
+// The crash point is drawn with crypto.randomInt at the start of every flight and is never sent to anyone until the flight is over.
+// Same odds as a classic crash game: P(crash point >= x) = 0.97 / x. No admin or API route can read or change it.
+const AVI_BET = (+process.env.AVIATOR_BET_SECONDS || 8) * 1000, AVI_RATE = +process.env.AVIATOR_RATE || 0.00009, AVI_PAUSE = 3500;
+const avi = { r: 0, phase: 'bet', betEnds: 0, flyStart: 0, crashUntil: 0, cp: 1, tCrash: 0, bets: new Map() };
+const aviMult = t => Math.floor(Math.exp(AVI_RATE * t) * 100) / 100;
+const aviCrashPoint = () => Math.min(1000, Math.max(1, Math.floor(97 / (1 - crypto.randomInt(0, 1e9) / 1e9)) / 100));
+function aviNew() {
+  db.aviSeq = (db.aviSeq || 0) + 1; avi.r = db.aviSeq; avi.phase = 'bet'; avi.betEnds = now() + AVI_BET;
+  avi.cp = aviCrashPoint(); avi.tCrash = Math.log(avi.cp) / AVI_RATE;
+  // commit-reveal: this hash locks in the crash point BEFORE the flight; the salt is revealed after it, so anyone can verify
+  avi.salt = crypto.randomBytes(16).toString('hex'); avi.commit = crypto.createHash('sha256').update(avi.cp.toFixed(2) + ':' + avi.salt).digest('hex'); avi.bets.clear(); save();
+}
+function aviCash(uid, b, mult) {
+  b.cash = mult; b.win = Math.floor(b.stake * mult); if (db.users[uid]) db.users[uid].coins += b.win; delete db.aviOpen[uid]; save();
+}
+function aviCrash(t) {
+  avi.phase = 'crash'; avi.crashUntil = t + AVI_PAUSE;
+  db.aviHist.unshift({ r: avi.r, cp: avi.cp, salt: avi.salt, commit: avi.commit }); db.aviHist = db.aviHist.slice(0, 50);
+  for (const [uid, b] of avi.bets) { db.aviMine.push({ uid, r: avi.r, stake: b.stake, cash: b.cash || null, win: b.win || 0, cp: avi.cp }); delete db.aviOpen[uid]; }
+  db.aviMine = db.aviMine.slice(-1500); save();
+}
+setInterval(() => {
+  if (!ready) return; const t = now();
+  if (!avi.betEnds) return aviNew();
+  if (avi.phase === 'bet' && t >= avi.betEnds) { avi.phase = 'fly'; avi.flyStart = t; }
+  if (avi.phase === 'fly') {
+    const el = t - avi.flyStart;
+    for (const [uid, b] of avi.bets) if (!b.cash && b.auto && b.auto <= aviMult(el) && b.auto <= avi.cp) aviCash(uid, b, b.auto); // auto cash-out at its exact target
+    if (el >= avi.tCrash) aviCrash(t);
+  }
+  if (avi.phase === 'crash' && t >= avi.crashUntil) aviNew();
+}, 100);
 
 /* ---------- auth ---------- */
 const hmac = p => crypto.createHmac('sha256', SECRET).update(p).digest('base64url');
@@ -167,6 +201,28 @@ const server = http.createServer(async (req, res) => {
     u.coins -= stake; db.bets.push({ id: ++db.seq, uid, r: db.round.n, kind, pick, stake, t: now(), done: false }); save();
     return send(res, 200, { coins: u.coins, round: db.round.n });
   }
+  if (route === 'GET /api/aviator/state') {
+    const mb = avi.bets.get(uid);
+    return send(res, 200, { serverTime: now(), round: avi.r, phase: avi.phase, betEnds: avi.betEnds, flyStart: avi.flyStart, rate: AVI_RATE, crashAt: avi.phase === 'crash' ? avi.cp : null, commit: avi.commit, salt: avi.phase === 'crash' ? avi.salt : null, players: avi.bets.size, history: db.aviHist.slice(0, 20), myBet: mb ? { stake: mb.stake, auto: mb.auto, cash: mb.cash || null, win: mb.win || 0 } : null });
+  }
+  if (route === 'GET /api/aviator/mine') return send(res, 200, db.aviMine.filter(x => x.uid === uid).slice(-20).reverse().map(({ r, stake, cash, win, cp }) => ({ r, stake, cash, win, cp })));
+  if (route === 'POST /api/aviator/bet') {
+    const stake = Math.trunc(+b.stake), a = +b.auto, auto = a >= 1.1 ? Math.min(1000, Math.floor(a * 100) / 100) : 0;
+    if (avi.phase !== 'bet' || now() >= avi.betEnds) return send(res, 409, { error: 'Betting for this flight is closed. Bet on the next one!' });
+    if (avi.bets.has(uid)) return send(res, 409, { error: 'You already have a bet in this flight.' });
+    if (!(stake >= 1 && stake <= 1000)) return send(res, 400, { error: 'Stake must be between 1 and 1000.' });
+    if (u.coins < stake) return send(res, 400, { error: 'Not enough coins for that stake.' });
+    u.coins -= stake; avi.bets.set(uid, { stake, auto, cash: 0, win: 0 }); db.aviOpen[uid] = stake; save();
+    return send(res, 200, { coins: u.coins, round: avi.r });
+  }
+  if (route === 'POST /api/aviator/cashout') {
+    const mb = avi.bets.get(uid);
+    if (!mb || mb.cash) return send(res, 400, { error: 'No open bet to cash out.' });
+    const el = now() - avi.flyStart;
+    if (avi.phase !== 'fly' || el >= avi.tCrash) return send(res, 409, { error: 'Too late, it already flew away!' });
+    const m = Math.min(aviMult(el), avi.cp); aviCash(uid, mb, m);
+    return send(res, 200, { mult: m, win: mb.win, coins: u.coins });
+  }
   if (route === 'POST /api/redeem') { // player submits a reward code; the admin approves or declines
     if (limited(ip)) return send(res, 429, { error: 'Too many tries. Wait a minute.' });
     const code = String(b.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), c = db.codes[code];
@@ -180,6 +236,8 @@ const server = http.createServer(async (req, res) => {
 });
 (async () => {
   try { await loadDb(); } catch (e) { console.error('Could not load saved data, refusing to start so nothing gets overwritten:', e.message); process.exit(1); }
+  for (const [u, stake] of Object.entries(db.aviOpen || {})) if (db.users[u]) db.users[u].coins += stake; // refund flights interrupted by a restart
+  db.aviOpen = {}; save();
   ready = true;
   server.listen(PORT, () => console.log('Luxur backend on :' + PORT + ' | storage: ' + (USE_UP ? 'Upstash (permanent)' : 'local file (temporary on free hosting)') + (ADMIN_KEY ? '' : ' | ADMIN_KEY not set: admin disabled')));
 })();
